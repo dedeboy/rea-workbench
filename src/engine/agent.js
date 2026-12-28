@@ -109,12 +109,19 @@ export function answerQuestion(query, analysis, opts = {}) {
       return reply(text);
     }
   }
-  if (fn && /(function|decompile|explain|what does|show|inspect|pseudo|disassemble|call|do\b)/.test(lower)) {
+  const mentionsFnName = !!(fn && fn.name && fn.name.length >= 3 && lower.includes(fn.name.toLowerCase()));
+  if (fn && (mentionsFnName || /(function|decompile|explain|what does|show|inspect|pseudo|disassemble|call|do\b)/.test(lower))) {
     intent = 'function';
     const s = fnSummary(fn, analysis);
     items.push(...s.items);
     focus = s.focus; pin = s.pin;
     text = `${fn.name}() at ${'0x' + fn.address.toString(16)} is a ${fn.runtime ? 'runtime' : 'application'} function with ${fn.instructions.length} decoded instructions. ${fn.calls.length ? `It calls ${fn.calls.join(', ')}.` : 'It makes no direct symbol calls.'} ${fn.stringRefs.length ? 'It references ' + fn.stringRefs.map((a) => '“' + (analysis._ctx?.stringAt?.(a) || '0x' + a.toString(16)).slice(0, 40) + '”').join(', ') + '.' : ''} Pseudocode is heuristic; verify against the disassembly.`;
+    return reply(text);
+  }
+
+  if (/(how (do|to)|how can i|what can i ask|usage|tutorial|help me use|how does this (app|tool|workbench)|how do i use)/.test(lower) && !fn) {
+    intent = 'help';
+    text = `I am the offline REA assistant inside the app. Ask me about this loaded artifact: "Summarize this artifact", "What looks suspicious?", "Find secrets", "Show endpoints", "Explain verify_token", "Search for 'REA{'", "Check entropy", "What imports are used?", or "What should I check next?". I only read the artifact already in the tab and cite evidence; I do not use a network. For open-ended investigation or other files use the text CLI (rea analyze <file>, rea decompile <file> <function>, rea --help) or the MCP server (rea setup --write, rea mcp) with a coding agent.`;
     return reply(text);
   }
 

@@ -73,7 +73,7 @@
       <span class="local-chip" title="Nothing in this workbench is uploaded or sent over the network."><span class="dot"></span>LOCAL ONLY</span>
       <button class="tb-btn" id="btnSnapshots" type="button"><svg class="ic"><use href="#i-bookmark"/></svg><span>Snapshots</span></button>
       <button class="tb-btn primary" id="btnExport" type="button"><svg class="ic"><use href="#i-download"/></svg><span>Export</span></button>
-      <button class="icon-btn mobile-only" id="btnAgent" type="button" aria-label="Open agent panel"><svg class="ic"><use href="#i-agent"/></svg><span class="agent-badge" id="agentBadge" hidden></span></button>
+      <button class="tb-btn mobile-only" id="btnAgent" type="button" aria-label="Open agent panel" title="Ask REA — offline local assistant"><svg class="ic"><use href="#i-agent"/></svg><span>Ask REA</span><span class="agent-badge" id="agentBadge" hidden></span></button>
     </div>
   </header>
 
@@ -100,7 +100,7 @@
           <input id="askInput" name="ask" type="text" placeholder="Ask REA about this artifact…" maxlength="300">
           <button type="submit" class="send-btn" id="askSend" aria-label="Ask REA"><svg class="ic"><use href="#i-send"/></svg></button>
         </form>
-        <div class="composer-foot">Local parsers only. Answers cite evidence.</div>
+        <div class="composer-foot">Offline rule-based assistant · local parsers only · answers cite evidence.</div>
       </div>
     </aside>
   </div>

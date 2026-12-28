@@ -682,6 +682,7 @@ select.control:focus, input.control:focus { outline: 2px solid var(--cobalt); ou
   .agent.open { transform: none; }
   .agent-close { display: inline-flex; color: var(--ink); }
   .mobile-only { display: inline-grid; }
+  .tb-btn.mobile-only { display: inline-flex; }
   .scrim.show { display: block; position: fixed; top: var(--topbar-h); left: 0; right: 0; bottom: var(--status-h); background: rgba(12,17,20,.45); z-index: 75; }
   .cmdk { width: min(340px, 34vw); }
   .local-chip { display: none; }
@@ -697,6 +698,7 @@ select.control:focus, input.control:focus { outline: 2px solid var(--cobalt); ou
   .brand-sub { display: none; }
   .topbar-actions { gap: 4px; }
   .tb-btn span { display: none; }
+  .tb-btn .agent-badge:not([hidden]) { display: block; }
   .tb-btn { padding: 0 9px; }
   .view { padding: 14px 14px 48px; }
   .target-head { padding: 13px 14px 8px; }

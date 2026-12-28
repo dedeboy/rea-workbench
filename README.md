@@ -2,7 +2,7 @@
 
 A **text-first reverse-engineering CLI and MCP server**. Ask a coding agent — or run one command in your terminal — to inspect a local artifact and return cited evidence: functions, disassembly, heuristic pseudocode, strings, endpoints, secrets, network requests, archive members and structural diffs. Everything runs locally; nothing is uploaded and nothing is executed.
 
-The same project also ships an optional browser GUI (`rea ui`) and Electron/Android packages built from it. The primary interface is the terminal.
+The same project also ships an optional browser GUI (`rea ui`) and Electron/Android packages built from it. The primary interface is the terminal. See [USAGE.md](USAGE.md) for the complete walkthrough.
 
 ## Quick start
 
@@ -240,13 +240,13 @@ Releases attach the following packages:
 
 | Platform | Asset | Notes |
 |---|---|---|
-| Any (Node.js ≥ 18) | `rea-workbench-1.2.0.tgz` | Text CLI + MCP server + providers + optional GUI; `npm install -g ./rea-workbench-1.2.0.tgz` |
-| Windows x64 / ARM64 | `REA-Workbench-1.2.0-win32-*.zip` | Optional GUI app: unzip and run `REA Workbench.exe` |
-| macOS Intel / Apple silicon | `REA-Workbench-1.2.0-darwin-*.zip` | Optional GUI app; unsigned, right-click Open on first launch |
-| Linux x64 / ARM64 | `REA-Workbench-1.2.0-linux-*.tar.gz` | Optional GUI app: extract and run `./REA Workbench` |
-| Android 7.0+ | `REA-Workbench-1.2.0-android.apk` | Optional GUI shell (min SDK 24 / target SDK 34, versionCode 3); offline WebView, no network permission |
+| Any (Node.js ≥ 18) | `rea-workbench-1.2.1.tgz` | Text CLI + MCP server + providers + optional GUI; `npm install -g ./rea-workbench-1.2.1.tgz` |
+| Windows x64 / ARM64 | `REA-Workbench-1.2.1-win32-*.zip` | Optional GUI app: unzip and run `REA Workbench.exe` |
+| macOS Intel / Apple silicon | `REA-Workbench-1.2.1-darwin-*.zip` | Optional GUI app; unsigned, right-click Open on first launch |
+| Linux x64 / ARM64 | `REA-Workbench-1.2.1-linux-*.tar.gz` | Optional GUI app: extract and run `./REA Workbench` |
+| Android 7.0+ | `REA-Workbench-1.2.1-android.apk` | Optional GUI shell (min SDK 24 / target SDK 34, versionCode 4); offline WebView, no network permission |
 
-The CLI/MCP package is the text-based tool (v1.2.0 adds provider adapters and runtime inspection). The desktop and Android packages wrap the same engine in an optional graphical workbench; the GUI is also available from the CLI tarball via `rea ui`. Every v1.2.0 release asset (CLI tarball, six desktop builds, Android APK, SHA256SUMS) is published together.
+The CLI/MCP package is the text-based tool (v1.2.1 adds provider adapters, runtime inspection and GUI agent fixes). The desktop and Android packages wrap the same engine in an optional graphical workbench; the GUI is also available from the CLI tarball via `rea ui`. Every v1.2.1 release asset (CLI tarball, six desktop builds, Android APK, SHA256SUMS) is published together.
 
 ## Optional browser GUI
 

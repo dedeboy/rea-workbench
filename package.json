@@ -1,6 +1,6 @@
 {
   "name": "rea-workbench",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "REA Workbench \u2014 a browser-native reverse-engineering workbench with a real client-side tool chain.",

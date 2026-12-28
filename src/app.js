@@ -381,7 +381,7 @@ function renderRail() {
       <div class="rail-head"><span class="rail-heading">Unknowns</span><span class="rail-count">${openUnknowns} open</span></div>
       <div class="unknown-list">${unknownsHtml}</div>
     </section>
-    <div class="rail-foot-note">MAX 80 MB PER FILE · PARSED LOCALLY · NO NETWORK</div>`;
+    <div class="rail-foot-note">MAX 80 MB PER FILE · PARSED LOCALLY · NEVER UPLOADS</div>`;
 }
 
 /* Target header and tabs */
@@ -1377,7 +1377,7 @@ function renderAgent() {
   if (t?.agentBusy) statusText = 'working on your question…';
   else if (t?.status === 'analyzing') statusText = t.analysis ? 'investigating target…' : 'parsing target…';
   else if (t?.analysis) statusText = `ready · ${t.name}`;
-  head.innerHTML = `<span class="agent-mark">R</span><div class="agent-head-main"><div class="agent-title">REA Agent</div><div class="agent-status${busy ? ' busy' : ''}"><span class="st-dot"></span>${esc(statusText)}</div></div><button class="icon-btn dark agent-close" type="button" data-action="close-agent" aria-label="Close agent panel">${icon('x')}</button>`;
+  head.innerHTML = `<span class="agent-mark">R</span><div class="agent-head-main"><div class="agent-title">REA Agent · offline</div><div class="agent-status${busy ? ' busy' : ''}"><span class="st-dot"></span>${esc(statusText)}</div></div><button class="icon-btn dark agent-close" type="button" data-action="close-agent" aria-label="Close agent panel">${icon('x')}</button>`;
   let html = '';
   if (!t) html = '<div class="side-empty">Select a target to start an investigation.</div>';
   else {
@@ -1429,7 +1429,7 @@ function renderStatus() {
     else if (ui.tab === 'disassembly' && ui.fn) note = `Function ${ui.fn}`;
     else note = a ? `${appFunctions(a).length} application functions · ${a.strings.total.toLocaleString()} strings` : 'Analyzing…';
   }
-  bar.innerHTML = `<span class="sb-group"><span class="sb-dot"></span><span class="sb-hide-sm">${evCount} EVIDENCE</span><span>${sigCount} SIGNALS</span><span class="sb-hide-sm">${t.findings.length} FINDINGS</span></span><span class="grow">${esc(note)}</span><span class="sb-right"><span class="sb-hide-sm">${esc(t.bundled ? 'BUNDLED' : 'LOCAL')} · ${fmtBytes(t.bytes.length).toUpperCase()}</span><span>SHA-256 LOCAL · NO NETWORK</span></span>`;
+  bar.innerHTML = `<span class="sb-group"><span class="sb-dot"></span><span class="sb-hide-sm">${evCount} EVIDENCE</span><span>${sigCount} SIGNALS</span><span class="sb-hide-sm">${t.findings.length} FINDINGS</span></span><span class="grow">${esc(note)}</span><span class="sb-right"><span class="sb-hide-sm">${esc(t.bundled ? 'BUNDLED' : 'LOCAL')} · ${fmtBytes(t.bytes.length).toUpperCase()}</span><span>SHA-256 LOCAL · NO NETWORK CALLS</span></span>`;
 }
 
 function renderAll() {
@@ -1560,6 +1560,7 @@ async function askAgent(query) {
   if (!t || !t.analysis) { toast('Load a target before asking REA.'); return; }
   if (t.agentBusy) return;
   if (t.status === 'analyzing') { toast('The investigation plan is still running.'); return; }
+  if (window.matchMedia && window.matchMedia('(max-width: 1180px)').matches) openDrawer('agent');
   const ui = getUI(t);
   t.askLog.push({ role: 'user', id: `m-${++state.msgSeq}`, text: q, time: Date.now() });
   t.agentBusy = true;
@@ -1568,17 +1569,27 @@ async function askAgent(query) {
   t.activity.push(actRow);
   state.agentScrollToBottom = true;
   renderAgent(); renderStatus();
-  await sleep(reducedMotion() ? 0 : 300);
-  const other = ui.compareId ? state.targets.get(ui.compareId) : null;
-  const ans = answerQuestion(q, t.analysis, { compareName: other?.analysis ? other.name : null });
-  const ev = { id: nextEvId(), tool: 'ask_rea', title: `Answer: ${ans.intent}`, detail: truncate(ans.text, 160), focus: ans.focus || { tab: 'overview' }, time: Date.now(), targetId: t.id };
-  t.evidence.push(ev);
-  actRow.status = 'done'; actRow.evidenceId = ev.id;
-  const related = t.evidence.filter((e) => e.tool !== 'ask_rea' && e.focus?.tab === ans.focus?.tab).slice(-2).map((e) => e.id);
-  t.askLog.push({ role: 'agent', id: `m-${++state.msgSeq}`, kind: 'answer', intent: ans.intent, time: Date.now(), text: ans.text, items: ans.items || [], evidenceIds: [ev.id, ...related] });
-  t.agentBusy = false;
-  state.agentScrollToBottom = true;
-  if (state.activeId === t.id) renderAll();
+  try {
+    await sleep(reducedMotion() ? 0 : 300);
+    const other = ui.compareId ? state.targets.get(ui.compareId) : null;
+    const ans = answerQuestion(q, t.analysis, { compareName: other?.analysis ? other.name : null }) || {};
+    const answerText = (ans.text && String(ans.text).trim())
+      ? String(ans.text)
+      : `I could not map "${truncate(q, 60)}" to a tool result. Try asking about signals, secrets, endpoints, functions, strings, entropy, imports, archive members, or next probes.`;
+    const ev = { id: nextEvId(), tool: 'ask_rea', title: `Answer: ${ans.intent || 'search'}`, detail: truncate(answerText, 160), focus: ans.focus || { tab: 'overview' }, time: Date.now(), targetId: t.id };
+    t.evidence.push(ev);
+    actRow.status = 'done'; actRow.evidenceId = ev.id;
+    const related = t.evidence.filter((e) => e.tool !== 'ask_rea' && e.focus?.tab === ans.focus?.tab).slice(-2).map((e) => e.id);
+    t.askLog.push({ role: 'agent', id: `m-${++state.msgSeq}`, kind: 'answer', intent: ans.intent || 'search', time: Date.now(), text: answerText, items: ans.items || [], evidenceIds: [ev.id, ...related] });
+  } catch (err) {
+    actRow.status = 'error';
+    const message = err && err.message ? err.message : String(err);
+    t.askLog.push({ role: 'agent', id: `m-${++state.msgSeq}`, kind: 'error', intent: 'error', time: Date.now(), text: `I could not answer that question: ${message}. The artifact is still loaded; try a simpler question or use the CLI/MCP tools.`, items: [], evidenceIds: [] });
+  } finally {
+    t.agentBusy = false;
+    state.agentScrollToBottom = true;
+    if (state.activeId === t.id) renderAll();
+  }
 }
 
 function focusAgentItem(msgId, idx) {
