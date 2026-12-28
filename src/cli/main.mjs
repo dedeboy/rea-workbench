@@ -9,11 +9,12 @@ import {
   listFunctionsCommand,
 } from './commands.mjs';
 import { TOOL_DEFINITIONS, callTool } from './tools.mjs';
+import { listStaticProviderMeta, getProvider, radare2, ghidra, ida, hopper, gdb, frida } from './providers/index.mjs';
 import { startMcpServer } from './mcp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const BOOL_FLAGS = new Set(['json', 'help', 'version', 'pseudocode', 'timings', 'include-skipped', 'overwrite', 'jsonl', 'quiet', 'continue']);
-const VALUE_FLAGS = new Set(['detail', 'evidence_output', 'out', 'kind', 'limit', 'port', 'format', 'target', 'write']);
+const BOOL_FLAGS = new Set(['json', 'help', 'version', 'pseudocode', 'timings', 'include-skipped', 'overwrite', 'jsonl', 'quiet', 'continue', 'no-run', 'spawn']);
+const VALUE_FLAGS = new Set(['detail', 'evidence_output', 'out', 'kind', 'limit', 'port', 'format', 'target', 'write', 'provider', 'ex', 'break', 'args', 'timeout-ms', 'script-file', 'script', 'duration-ms', 'device', 'pid']);
 
 const GENERAL_HELP = `REA Workbench ${VERSION} — text-first reverse-engineering CLI and MCP server
 
@@ -37,14 +38,18 @@ COMMANDS
   xrefs <file> <name|addr|string> callers, string refs and instruction references
   search <file> <query>           search symbols, functions, strings, signals, JS facts
   strings <file> [query]          list/filter extracted strings
-  compare-artifacts <left> <right>  structural diff of two artifacts
+  compare-artifacts <left> <right>  structural diff of two artifacts (builtin engine)
   compare <left> <right>          compare raw artifacts or complete evidence files
+  debug-with-gdb <target>         run target under GNU gdb (breakpoints, --ex commands)
+  instrument-with-frida <target>  attach/spawn under Frida with a JS script
+  list-frida-devices              list Frida devices
+  list-frida-processes            list processes visible to Frida
   evidence-import <bundle.json>   validate an evidence bundle
   evidence-export <bundle.json> [--out FILE]  canonicalize an evidence bundle
   batch <calls.json|->            run several tools in one process, JSONL output
-  providers                       list analysis providers
+  providers                       list analysis providers and readiness
   capabilities                    list formats, commands, MCP tools and limits
-  doctor                          environment readiness check
+  doctor [--provider ID]          environment/provider readiness check
   setup [--write [file]]          print or write MCP configuration (.mcp.json)
   ui [--port 4173]                optional browser interface (same engine)
   version                         print version
@@ -53,6 +58,8 @@ COMMON OPTIONS
   --json                          machine-readable Evidence JSON on stdout
   --format json|jsonl             output format (jsonl is supported for collections)
   --detail summary|complete       summary is default; complete embeds full analysis
+  --provider ID                   builtin (default), radare2, ghidra, ida, hopper (static)
+                                  gdb and frida are runtime providers with their own commands
   --evidence_output FILE          also write the complete Evidence bundle to FILE
   --timings                       write a timing record to stderr
   --help                          command help
@@ -88,6 +95,13 @@ const COMMAND_HELP = {
   doctor: `rea doctor [--json]\n\nCheck Node.js version, platform and engine readiness.`,
   setup: `rea setup [--write [file]] [--json]\n\nPrint (or with --write, write to .mcp.json or the given file) the MCP server configuration for coding agents. Uses the current absolute path to bin/rea.mjs.`,
   ui: `rea ui [--port 4173]\n\nOptional browser interface serving the same engine (the GUI is not required for CLI or MCP use).`,
+  'debug-with-gdb': `rea debug-with-gdb <target> [--break SYMBOL_OR_ADDR]... [--ex "GDB COMMAND"]... [--args "target args"] [--timeout-ms N] [--no-run] [--json]\n\nRun the target under GNU gdb in batch mode. Default flow: load file, set breakpoints, run with args, then execute --ex commands. Use --no-run to skip the initial run and drive gdb entirely with --ex. Executes the target locally; only use on authorized software.`,
+  'instrument-with-frida': `rea instrument-with-frida <target> [--pid PID | --spawn] --script-file FILE | --script CODE [--duration-ms N] [--device ID] [--args "spawn args"] [--json]\n\nAttach to a process or spawn an executable under Frida, load JavaScript instrumentation, capture send()/error messages for a bounded duration, then unload and detach. Requires the optional frida Node bindings. Executes code with target authority; only use on authorized software.`,
+  'list-frida-devices': `rea list-frida-devices [--json]\n\nList Frida devices (local and remote). Requires the optional frida Node bindings.`,
+  'list-frida-processes': `rea list-frida-processes [--device ID] [--limit N] [--offset N] [--json]\n\nList processes visible to Frida on a device (default: local device), sorted by PID. Requires the optional frida Node bindings.`,
+  providers: `rea providers [--json]\n\nList static providers (builtin, radare2, ghidra, ida, hopper) and runtime providers (gdb, frida) with availability checks.`,
+  doctor: `rea doctor [--provider ID] [--json]\n\nCheck Node.js/engine readiness, or with --provider check one provider: radare2, ghidra, ida, hopper, gdb, frida.`,
+  capabilities: `rea capabilities [--json]\n\nList version, formats, commands, MCP tools, providers and analysis limits.`,
   mcp: `rea mcp\n\nStart the Model Context Protocol server on stdio. Speaks newline-delimited JSON-RPC (also accepts Content-Length framing); log output goes to stderr only.`,
 };
 
@@ -117,7 +131,13 @@ function parseArgs(argv) {
           else val = true;
         }
       }
-      flags[key] = val === undefined ? true : val;
+      if (val === undefined) val = true;
+      if (Object.prototype.hasOwnProperty.call(flags, key)) {
+        if (Array.isArray(flags[key])) flags[key].push(val);
+        else flags[key] = [flags[key], val];
+      } else {
+        flags[key] = val;
+      }
       continue;
     }
     positionals.push(a);
@@ -248,9 +268,9 @@ async function run() {
       case 'analyze-binary': {
         const target = requireArg(positionals, 0, 'file');
         const detail = flags.detail || 'summary';
-        const opts = { detail, command };
+        const opts = { detail, command, provider: flags.provider };
         const res = await analyzeCommand(target, opts);
-        await outputWithEvidence(res, flags, () => analyzeCommand(target, { detail: 'complete', command }));
+        await outputWithEvidence(res, flags, () => analyzeCommand(target, { detail: 'complete', command, provider: flags.provider }));
         break;
       }
       case 'analyze-javascript-application': {
@@ -287,35 +307,35 @@ async function run() {
       case 'function': {
         const target = requireArg(positionals, 0, 'file');
         const fn = requireArg(positionals, 1, 'function name or address');
-        const res = await functionCommand(target, fn, { pseudocode: !!flags.pseudocode });
+        const res = await functionCommand(target, fn, { pseudocode: !!flags.pseudocode, provider: flags.provider });
         await outputWithEvidence(res, flags);
         break;
       }
       case 'decompile': {
         const target = requireArg(positionals, 0, 'file');
         const fn = requireArg(positionals, 1, 'function name or address');
-        const res = await decompileCommand(target, fn);
+        const res = await decompileCommand(target, fn, { provider: flags.provider });
         await outputWithEvidence(res, flags);
         break;
       }
       case 'instructions': {
         const target = requireArg(positionals, 0, 'file');
         const fn = requireArg(positionals, 1, 'function name or address');
-        const res = await instructionsCommand(target, fn);
+        const res = await instructionsCommand(target, fn, { provider: flags.provider });
         await outputWithEvidence(res, flags);
         break;
       }
       case 'xrefs': {
         const target = requireArg(positionals, 0, 'file');
         const q = requireArg(positionals, 1, 'function, address or string');
-        const res = await xrefsCommand(target, q);
+        const res = await xrefsCommand(target, q, { provider: flags.provider });
         await outputWithEvidence(res, flags);
         break;
       }
       case 'search': {
         const target = requireArg(positionals, 0, 'file');
         const q = requireArg(positionals, 1, 'query');
-        const res = await searchCommand(target, q);
+        const res = await searchCommand(target, q, { provider: flags.provider });
         await outputWithEvidence(res, flags);
         break;
       }
@@ -369,16 +389,49 @@ async function run() {
         startMcpServer();
         return;
       }
+      case 'debug-with-gdb': {
+        const target = requireArg(positionals, 0, 'target executable');
+        const res = await gdb.debugWithGdb(target, { breakpoints: flags.break || [], commands: flags.ex || [], runArgs: flags.args, timeoutMs: flags['timeout-ms'], noRun: !!flags['no-run'] });
+        await outputWithEvidence(res, flags);
+        break;
+      }
+      case 'list-frida-devices': {
+        const res = await frida.listDevices();
+        await outputWithEvidence(res, flags);
+        break;
+      }
+      case 'list-frida-processes': {
+        const res = await frida.listProcesses({ deviceId: flags.device, limit: flags.limit, offset: flags.offset });
+        await outputWithEvidence(res, flags);
+        break;
+      }
+      case 'instrument-with-frida': {
+        const target = positionals[0] != null ? positionals[0] : null;
+        if (target == null && flags.pid == null) throw new CliError('Missing target (file path, process name or --pid)', 'usage');
+        const res = await frida.instrument(target, {
+          pid: flags.pid, spawn: !!flags.spawn, script: flags.script, scriptFile: flags['script-file'],
+          durationMs: flags['duration-ms'], device: flags.device, args: flags.args,
+        });
+        await outputWithEvidence(res, flags);
+        break;
+      }
       case 'providers': {
-        const obj = {
-          providers: [{
-            id: 'builtin', name: 'REA Workbench built-in engine', available: true,
-            operations: ['analyze', 'inspect', 'function', 'decompile', 'instructions', 'xrefs', 'strings', 'search', 'compare', 'javascript', 'har', 'android', 'wasm'],
-            formats: ['elf', 'pe', 'macho', 'wasm', 'zip', 'apk', 'jar', 'har', 'javascript', 'json', 'text'],
-            description: 'Pure local static analysis engine (parsers, decoders, heuristic pseudocode). No external tools required.',
-          }],
-        };
-        printJsonOrText(obj, `providers\n\n  builtin  REA Workbench built-in engine  (available)\n           formats: elf, pe, macho, wasm, zip, apk, jar, har, javascript, json, text\n           no external tools required; static analysis only`, flags);
+        const providers = listStaticProviderMeta();
+        for (const mod of [gdb, frida]) {
+          let doc;
+          try { doc = await mod.doctor(); } catch (e) { doc = { available: false, version: null, checks: [{ name: 'error', ok: false, detail: e.message }] }; }
+          providers.push({ id: mod.id, kind: 'runtime', name: mod.name, description: mod.description, available: !!doc.available, version: doc.version || null, capabilities: mod.capabilities || [], checks: doc.checks, remediation: doc.remediation || null });
+        }
+        const obj = { providers };
+        if (flags.json || flags.format === 'json') process.stdout.write(JSON.stringify(obj, null, 2) + '\n');
+        else {
+          const lines = ['providers'];
+          for (const p of providers) {
+            lines.push(`\n  ${p.id.padEnd(10)} ${p.available ? 'available' : 'not ready'}${p.version ? ' · ' + p.version : ''} · ${p.kind || 'static'}\n           ${p.name} — ${p.description}`);
+            for (const c of p.checks || []) if (!c.ok) lines.push(`           [fail] ${c.name}: ${c.detail}`);
+          }
+          process.stdout.write(lines.join('\n') + '\n');
+        }
         break;
       }
       case 'capabilities': {
@@ -386,6 +439,7 @@ async function run() {
           name: 'rea-workbench', version: VERSION,
           commands: Object.keys(COMMAND_HELP),
           mcp_tools: TOOL_DEFINITIONS.map((t) => t.name),
+          providers: { static: ['builtin', 'radare2', 'ghidra', 'ida', 'hopper'], runtime: ['gdb', 'frida'] },
           formats: ['elf', 'pe', 'macho', 'wasm', 'zip', 'apk', 'jar', 'har', 'javascript', 'json', 'text'],
           architectures: ['AArch64', 'x86-64', 'x86', 'ARM', 'RISC-V (format-level)', 'others via format parse'],
           limits: { max_target_bytes: 80 * 1024 * 1024, string_scan_bytes: 8 * 1024 * 1024, archive_text_members: 24, debounce: null },
@@ -395,6 +449,28 @@ async function run() {
         break;
       }
       case 'doctor': {
+        if (flags.provider) {
+          const id = String(flags.provider).toLowerCase();
+          let obj;
+          if (id === 'builtin') obj = { id: 'builtin', name: 'REA Workbench built-in engine', available: true, version: VERSION, checks: [{ name: 'engine', ok: true, detail: 'built-in parsers and decoders loaded' }] };
+          else if (id === 'gdb') obj = await gdb.doctor();
+          else if (id === 'frida') obj = await frida.doctor();
+          else {
+            const mods = { radare2, ghidra, ida, hopper };
+            if (!mods[id] && id !== 'r2') throw new CliError(`Unknown provider: ${flags.provider}`, 'unknown_provider');
+            obj = (id === 'r2' ? radare2 : mods[id]).doctor();
+          }
+          const obj2 = { ok: !!obj.available, ...obj };
+          if (flags.json || flags.format === 'json') process.stdout.write(JSON.stringify(obj2, null, 2) + '\n');
+          else {
+            const lines = [`provider  ${obj.id} · ${obj.name}${obj.version ? ' ' + obj.version : ''} · ${obj2.ok ? 'ready' : 'not ready'}`];
+            for (const c of obj.checks || []) lines.push(`  ${c.ok ? 'ok  ' : 'FAIL'} ${c.name.padEnd(18)} ${c.detail}`);
+            if (obj2.remediation && !obj2.ok) lines.push(`  remediation: ${obj2.remediation}`);
+            process.stdout.write(lines.join('\n') + '\n');
+          }
+          if (!obj2.ok) process.exitCode = 1;
+          break;
+        }
         const major = parseInt(process.versions.node.split('.')[0], 10);
         const checks = [
           { name: 'node', ok: major >= 18, detail: process.version },
@@ -403,7 +479,7 @@ async function run() {
           { name: 'bundled samples', ok: fs.existsSync(path.join(ROOT, 'artifacts', 'vaultcheck.elf')), detail: path.join(ROOT, 'artifacts') },
         ];
         const obj = { ok: checks.every((c) => c.ok), version: VERSION, platform: process.platform, arch: process.arch, node: process.version, checks };
-        printJsonOrText(obj, obj.checks.map((c) => `${c.ok ? 'ok  ' : 'FAIL'} ${c.name.padEnd(18)} ${c.detail}`).join('\n'), flags);
+        printJsonOrText(obj, obj.checks.map((c) => `${c.ok ? 'ok  ' : 'FAIL'} ${c.name.padEnd(18)} ${c.detail}`).join('\n') + '\n\nRun `rea providers` or `rea doctor --provider <id>` to check radare2, ghidra, ida, hopper, gdb and frida.', flags);
         if (!obj.ok) process.exitCode = 1;
         break;
       }

@@ -12,8 +12,8 @@
 # and is gitignored. Keep it to sign future updates of the same app.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-VERSION_NAME=${VERSION_NAME:-1.1.0}
-VERSION_CODE=${VERSION_CODE:-2}
+VERSION_NAME=${VERSION_NAME:-1.2.0}
+VERSION_CODE=${VERSION_CODE:-3}
 OUT_DIR=${OUT_DIR:-$ROOT/dist}
 BUILD="$ROOT/build/android"
 

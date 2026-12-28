@@ -1,6 +1,6 @@
 {
   "name": "rea-workbench",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "REA Workbench \u2014 a browser-native reverse-engineering workbench with a real client-side tool chain.",
@@ -16,5 +16,8 @@
   "bin": {
     "rea": "bin/rea.mjs",
     "rea-workbench": "bin/rea.mjs"
+  },
+  "optionalDependencies": {
+    "frida": "^17.32.3"
   }
 }

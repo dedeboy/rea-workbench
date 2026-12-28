@@ -135,7 +135,7 @@ export function summarizeAnalysis(a) {
   return summary;
 }
 
-export function buildEvidence({ command, analysis = null, abs = null, params = {}, summary = null, result = null, target = null, limitations = [], next = [] }) {
+export function buildEvidence({ command, analysis = null, abs = null, params = {}, summary = null, result = null, target = null, limitations = [], next = [], provider = null }) {
   const evidenceId = 'ev_' + sha256Hex(JSON.stringify({
     command,
     params,
@@ -147,7 +147,7 @@ export function buildEvidence({ command, analysis = null, abs = null, params = {
     evidence_id: evidenceId,
     command,
     generated_at: new Date().toISOString(),
-    provider: { id: 'builtin', name: 'REA Workbench built-in engine', version: VERSION },
+    provider: provider || { id: 'builtin', name: 'REA Workbench built-in engine', version: VERSION },
     target: target || (analysis && abs ? targetInfo(abs, analysis) : null),
     parameters: params,
     summary: summary || (analysis ? summarizeAnalysis(analysis) : null),
@@ -390,6 +390,7 @@ export function formatAnalyzeText(ev) {
   lines.push(`target    ${t.path}`);
   lines.push(`format    ${t.format_label}${t.arch && !String(t.format_label || '').includes(t.arch) ? ' · ' + t.arch : ''}${t.bits && !/-bit/.test(String(t.format_label || '')) ? ' · ' + t.bits + '-bit' : ''}`);
   lines.push(`size      ${fmtBytes(t.size)} · sha256 ${t.hashes.sha256}`);
+  if (ev.provider && ev.provider.id !== 'builtin') lines.push(`engine    ${ev.provider.name}${ev.provider.version ? ' ' + ev.provider.version : ''}`);
   if (t.hashes.sha1) lines.push(`hashes    sha1 ${t.hashes.sha1} · crc32 ${t.hashes.crc32}`);
   if (s.verdict) {
     lines.push(`verdict   ${s.verdict.headline}`);

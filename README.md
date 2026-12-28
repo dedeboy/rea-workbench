@@ -64,7 +64,7 @@ rea mcp                   # start the MCP server on stdio
 }
 ```
 
-The server speaks newline-delimited JSON-RPC 2.0 on stdio (Content-Length framing is also accepted), writes logs to stderr only, and exposes these tools:
+The server speaks newline-delimited JSON-RPC 2.0 on stdio (Content-Length framing is also accepted), writes logs to stderr only, and exposes these 19 tools:
 
 | Tool | Purpose |
 |---|---|
@@ -82,8 +82,13 @@ The server speaks newline-delimited JSON-RPC 2.0 on stdio (Content-Length framin
 | `xrefs` | Callers, string references, instruction references |
 | `search_strings` | String search with kind filter (url, flag, secret, path, …) |
 | `search_artifact` | Search functions, symbols, strings, signals and JS facts |
+| `list_providers` | Static + runtime provider availability (builtin, radare2, ghidra, ida, hopper, gdb, frida) |
+| `debug_with_gdb` | Run a target under gdb: breakpoints, `--ex` commands, backtrace, registers |
+| `list_frida_devices` | List Frida devices |
+| `list_frida_processes` | List processes visible to Frida |
+| `instrument_with_frida` | Attach/spawn under Frida with a JS script, capture messages, detach |
 
-Suggested agent workflow: call `analyze_artifact` (or a format-specific analyzer), then follow up with `function` / `decompile` / `xrefs` / `search_strings`, and cite the `evidence_id` of each result. MCP tool results include both readable text and the structured Evidence object.
+Suggested agent workflow: call `analyze_artifact` (or a format-specific analyzer), then follow up with `function` / `decompile` / `xrefs` / `search_strings`, and cite the `evidence_id` of each result. Pass `provider` on analysis/function tools to use an external engine. MCP tool results include both readable text and the structured Evidence object.
 
 ## CLI commands
 
@@ -114,6 +119,21 @@ rea batch calls.json --out results/         # several MCP tool calls in one proc
 rea providers | rea capabilities | rea doctor
 rea mcp | rea setup [--write]
 rea ui [--port 4173]                        # optional browser GUI
+
+# External static providers (default is the built-in engine)
+rea analyze path/to/elf --provider radare2
+rea decompile path/to/elf verify_token --provider radare2
+rea decompile path/to/elf verify_token --provider ghidra
+rea function path/to/elf verify_token --provider ida
+rea decompile path/to/elf verify_token --provider hopper
+rea providers --json
+rea doctor --provider ghidra --json
+
+# Runtime inspection
+rea debug-with-gdb path/to/elf --break verify_token --args 'REA{evidence_c0de_aarch64}' --ex bt --ex 'info registers pc'
+rea list-frida-devices
+rea list-frida-processes --limit 20
+rea instrument-with-frida path/to/elf --spawn --script-file hook.js --duration-ms 2000
 ```
 
 Notes:
@@ -122,6 +142,66 @@ Notes:
 - `rea batch` takes a JSON array of `{"id","tool","arguments"}` objects (tool names match the MCP tools) and writes one JSONL record per call.
 - `rea strings`, `inspect-artifact` and `analyze` support `--format jsonl` for collection output.
 - Exit status: `0` success, `1` analysis/tool failure, `2` usage error. With `--json`, errors are printed as `{"$rea":"error/v1","ok":false,"error":{code,message}}`.
+
+## Analysis providers (Ghidra, IDA, Hopper, radare2) and runtime inspection (GDB, Frida)
+
+The built-in engine always works with zero dependencies. External engines plug into the same CLI/MCP contract through `--provider`; the evidence envelope records `provider.id`, version, parameters and results.
+
+| Provider | Kind | Setup | Operations | Notes |
+|---|---|---|---|---|
+| `builtin` (default) | static | none | analyze, inspect, function, decompile, instructions, xrefs, strings, search, compare | Built-in parsers, AArch64/x86-64 decoder subset, heuristic pseudocode |
+| `radare2` | static | `radare2` on PATH or `R2_PATH=/path/to/radare2` | analyze, function, decompile, instructions, xrefs, search | Real **pdc** pseudo-C decompiler | 
+| `ghidra` | static | `GHIDRA_INSTALL_DIR` pointing at a Ghidra install + compatible JDK + native decompiler for your OS/CPU | analyze, function, decompile, instructions, xrefs, search | Runs `support/analyzeHeadless` with `providers/ghidra/ghidra_scripts/ReaExport.java`; uses Ghidra's DecompInterface |
+| `ida` | static | `IDA_INSTALL_DIR` or `IDA_PATH` with `idat64`/`idat` + valid Hex-Rays license | analyze, function, decompile, instructions, xrefs, search | Runs `-A -S providers/ida/rea_ida_export.py`; decompile uses Hex-Rays |
+| `hopper` | static | `HOPPER_PATH` to a licensed Hopper with Python runtime (macOS/Linux) | analyze, function, decompile, instructions, xrefs, search | Launches Hopper with `--python providers/hopper/rea_hopper_export.py <target>`; uses `procedure.decompile()` |
+| `gdb` | runtime | GNU `gdb` on PATH or `GDB_PATH` | `debug-with-gdb` | Batch debug: `--break sym`, `--args`, repeated `--ex "command"`, `--timeout-ms`, `--no-run` |
+| `frida` | runtime | optional npm dependency `frida` (installed by `npm install` when available) | `list-frida-devices`, `list-frida-processes`, `instrument-with-frida` | Spawn (paused until script loads) or attach, capture `send()`/error messages for a bounded duration, unload/detach. On hosts without ptrace permission, the command fails with the Frida error (e.g. this sandbox reports `Unable to perform ptrace seize`). |
+
+Discover what is ready on the current machine:
+
+```bash
+rea providers                 # table of providers + fail reasons
+rea providers --json
+rea doctor --provider radare2 --json
+rea doctor --provider ghidra --json
+rea doctor --provider ida --json
+rea doctor --provider hopper --json
+rea doctor --provider gdb --json
+rea doctor --provider frida --json
+```
+
+Examples:
+
+```bash
+# Ghidra headless decompilation (once Ghidra + JDK + native decompiler are ready)
+rea decompile artifacts/vaultcheck.elf verify_token --provider ghidra --json
+rea xrefs artifacts/vaultcheck.elf verify_token --provider ghidra --json
+
+# IDA Pro + Hex-Rays
+rea decompile artifacts/vaultcheck.elf verify_token --provider ida --json
+
+# Hopper
+rea decompile artifacts/vaultcheck.elf verify_token --provider hopper --json
+
+# GDB batch run (this actually runs the target under gdb)
+rea debug-with-gdb artifacts/vaultcheck.elf --break verify_token \
+  --args 'REA{evidence_c0de_aarch64}' --ex bt --ex 'info registers pc' --json
+
+# Frida instrumentation
+rea list-frida-devices --json
+rea instrument-with-frida artifacts/vaultcheck.elf --spawn \
+  --script 'Interceptor.attach(DebugSymbol.fromName("verify_token").address, { onEnter() { send("hit"); } });' \
+  --duration-ms 2000 --json
+```
+
+Provider notes and limits:
+
+- **Ghidra**: `ReaExport.java` is compiled by Ghidra from source in `providers/ghidra/ghidra_scripts/` (also compile-checked against Ghidra 12.2 jars with JDK 25). Ghidra 12.2 requires Java 25+ and ships a native decompiler only for the OS/CPU it supports (on Linux ARM64 the stock install provides only `linux_x86_64`; `doctor` reports this honestly instead of pretending to be ready).
+- **IDA**: requires IDA Pro with a headless `idat`/`idat64` binary; `decompile` requires a working Hex-Rays license (reported as `decompiler_unavailable` otherwise).
+- **Hopper**: requires a licensed Hopper installation with Python scripting enabled and a display/X server for the GUI-launched Python runtime. Set `HOPPER_PYTHON_FLAG` if your build uses `-Y`/another spelling.
+- **GDB**: `debug-with-gdb` executes the target. Output is gdb's batch transcript; use `--ex` for registers, memory, backtraces, etc. Timeout kills the debugger; inspect the transcript.
+- **Frida**: optional dependency. Scripts execute inside the target with that process's authority; script source is never stored in evidence (only its SHA-256 and path). On failure after spawn, the adapter unloads/detaches and kills the process it spawned.
+- All external providers are optional; `npm test` runs the built-in engine, CLI/MCP, the real radare2 provider, real gdb and real Frida discovery when present on the host.
 
 ## How this relates to morluto/rea
 
@@ -135,7 +215,7 @@ The upstream [morluto/rea](https://github.com/morluto/rea) ("Reverse Engineer An
 Differences and limits, stated plainly:
 
 - Our native analysis is **static only** and uses a built-in instruction-subset decoder, not a full decompiler. It does not match Hopper/Ghidra/IDA output for deep native work, firmware, .NET/IL, dynamic memory analysis, Frida/GDB debugging or managed/JVM workflows.
-- We do not implement REA's provider adapters/plugins, snapshot replay engine, full MCP contract surface, or the exact same CLI/flag vocabulary. Command names are similar where practical (`analyze`, `function`, `decompile`, `xrefs`, `strings`, `compare-artifacts`, `batch`, `mcp`), but outputs are our own `$rea: "evidence/v1"` schema.
+- Provider adapters for Ghidra, IDA, Hopper and radare2 plus GDB/Frida runtime inspection are now included in the same text-first CLI/MCP shape. We still do not implement REA's full plugin/provider registry, snapshot replay engine, complete MCP contract surface, or exact CLI/flag vocabulary. Command names are similar where practical (`analyze`, `function`, `decompile`, `xrefs`, `strings`, `compare-artifacts`, `batch`, `mcp`), but outputs are our own `$rea: "evidence/v1"` schema.
 - JavaScript and HAR analysis are static pattern/structural indexing, not a JS runtime analysis.
 
 ## Bundled real targets
@@ -160,13 +240,13 @@ Releases attach the following packages:
 
 | Platform | Asset | Notes |
 |---|---|---|
-| Any (Node.js ≥ 18) | `rea-workbench-1.1.0.tgz` | Text CLI + MCP server + optional GUI; `npm install -g ./rea-workbench-1.1.0.tgz` |
-| Windows x64 / ARM64 | `REA-Workbench-1.1.0-win32-*.zip` | Optional GUI app: unzip and run `REA Workbench.exe` |
-| macOS Intel / Apple silicon | `REA-Workbench-1.1.0-darwin-*.zip` | Optional GUI app; unsigned, right-click Open on first launch |
-| Linux x64 / ARM64 | `REA-Workbench-1.1.0-linux-*.tar.gz` | Optional GUI app: extract and run `./REA Workbench` |
-| Android 7.0+ | `REA-Workbench-1.1.0-android.apk` | Optional GUI shell (min SDK 24 / target SDK 34); offline WebView, no network permission |
+| Any (Node.js ≥ 18) | `rea-workbench-1.2.0.tgz` | Text CLI + MCP server + providers + optional GUI; `npm install -g ./rea-workbench-1.2.0.tgz` |
+| Windows x64 / ARM64 | `REA-Workbench-1.1.0-win32-*.zip` | Optional GUI app (published in the v1.1.0 release): unzip and run `REA Workbench.exe` |
+| macOS Intel / Apple silicon | `REA-Workbench-1.1.0-darwin-*.zip` | Optional GUI app (v1.1.0 release); unsigned, right-click Open on first launch |
+| Linux x64 / ARM64 | `REA-Workbench-1.1.0-linux-*.tar.gz` | Optional GUI app (v1.1.0 release): extract and run `./REA Workbench` |
+| Android 7.0+ | `REA-Workbench-1.1.0-android.apk` | Optional GUI shell (v1.1.0 release, min SDK 24 / target SDK 34); offline WebView, no network permission |
 
-The CLI/MCP package is the text-based tool. The desktop and Android packages wrap the same engine in an optional graphical workbench.
+The CLI/MCP package is the text-based tool (v1.2.0 adds provider adapters and runtime inspection). The v1.1.0 desktop and Android packages wrap the same engine in an optional graphical workbench; the GUI is also available from the CLI tarball via `rea ui`.
 
 ## Optional browser GUI
 
@@ -205,6 +285,8 @@ src/cli/core.mjs       loading, summaries, evidence envelopes, formatters
 src/cli/tools.mjs      MCP tool definitions and handlers
 src/cli/mcp.mjs        stdio MCP server (JSON-RPC 2.0)
 src/cli/ui.mjs         optional GUI static server
+src/cli/providers/     provider registry + radare2, ghidra, ida, hopper, gdb, frida adapters
+providers/             external engine scripts: ghidra/ReaExport.java, ida/rea_ida_export.py, hopper/rea_hopper_export.py
 src/engine/            analysis engine: analyze, formats, profile, code, lift, source, agent, diff, report, util
 src/samples.js         generated from artifacts/ by scripts/build-samples.mjs
 index.html, styles.css, src/app.js   optional browser GUI

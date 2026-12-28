@@ -8,6 +8,7 @@ import {
 } from './core.mjs';
 import { diffAnalyses } from '../engine/diff.js';
 import { analyzeJavaScript } from '../engine/source.js';
+import { getProvider } from './providers/index.mjs';
 
 function nextHints(analysis, abs) {
   const hints = [];
@@ -32,6 +33,9 @@ function nextHints(analysis, abs) {
 }
 
 export async function analyzeCommand(targetPath, opts = {}) {
+  if (opts.provider && opts.provider !== 'builtin' && opts.provider !== 'built-in') {
+    return getProvider(opts.provider).analyze(targetPath, { ...opts, command: opts.command || 'analyze' });
+  }
   const { analysis, absPath: abs } = await analyzePath(targetPath);
   const detail = opts.detail || 'summary';
   if (!['summary', 'complete'].includes(detail)) throw new CliError('--detail must be summary or complete');
@@ -208,6 +212,11 @@ export async function inspectArtifactCommand(targetPath, opts = {}) {
 }
 
 export async function functionCommand(targetPath, query, opts = {}) {
+  if (opts.provider && opts.provider !== 'builtin' && opts.provider !== 'built-in') {
+    const mod = getProvider(opts.provider);
+    const method = opts.command === 'decompile' ? 'decompile' : opts.command === 'instructions' ? 'instructions' : 'function';
+    return mod[method](targetPath, query, { ...opts });
+  }
   const { analysis, absPath: abs } = await analyzePath(targetPath);
   const fn = findFunction(analysis, query);
   if (fn) {
@@ -241,6 +250,9 @@ export async function instructionsCommand(targetPath, query, opts = {}) {
 }
 
 export async function xrefsCommand(targetPath, query, opts = {}) {
+  if (opts.provider && opts.provider !== 'builtin' && opts.provider !== 'built-in') {
+    return getProvider(opts.provider).xrefs(targetPath, query, { ...opts });
+  }
   const { analysis, absPath: abs } = await analyzePath(targetPath);
   const result = computeXrefs(analysis, query);
   const ev = buildEvidence({ command: 'xrefs', analysis, abs, params: { target: query }, summary: summarizeAnalysis(analysis), result });
@@ -249,6 +261,9 @@ export async function xrefsCommand(targetPath, query, opts = {}) {
 }
 
 export async function searchCommand(targetPath, query, opts = {}) {
+  if (opts.provider && opts.provider !== 'builtin' && opts.provider !== 'built-in') {
+    return getProvider(opts.provider).search(targetPath, query, { ...opts });
+  }
   const { analysis, absPath: abs } = await analyzePath(targetPath);
   const q = String(query || '');
   if (!q) throw new CliError('search requires a query');

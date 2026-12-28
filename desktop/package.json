@@ -1,7 +1,7 @@
 {
   "name": "rea-workbench-desktop",
   "productName": "REA Workbench",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "REA Workbench \u2014 local-first reverse-engineering workbench",
   "main": "main.js",
   "author": "dedeboy",
