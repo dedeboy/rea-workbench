@@ -241,12 +241,12 @@ Releases attach the following packages:
 | Platform | Asset | Notes |
 |---|---|---|
 | Any (Node.js ≥ 18) | `rea-workbench-1.2.0.tgz` | Text CLI + MCP server + providers + optional GUI; `npm install -g ./rea-workbench-1.2.0.tgz` |
-| Windows x64 / ARM64 | `REA-Workbench-1.1.0-win32-*.zip` | Optional GUI app (published in the v1.1.0 release): unzip and run `REA Workbench.exe` |
-| macOS Intel / Apple silicon | `REA-Workbench-1.1.0-darwin-*.zip` | Optional GUI app (v1.1.0 release); unsigned, right-click Open on first launch |
-| Linux x64 / ARM64 | `REA-Workbench-1.1.0-linux-*.tar.gz` | Optional GUI app (v1.1.0 release): extract and run `./REA Workbench` |
-| Android 7.0+ | `REA-Workbench-1.1.0-android.apk` | Optional GUI shell (v1.1.0 release, min SDK 24 / target SDK 34); offline WebView, no network permission |
+| Windows x64 / ARM64 | `REA-Workbench-1.2.0-win32-*.zip` | Optional GUI app: unzip and run `REA Workbench.exe` |
+| macOS Intel / Apple silicon | `REA-Workbench-1.2.0-darwin-*.zip` | Optional GUI app; unsigned, right-click Open on first launch |
+| Linux x64 / ARM64 | `REA-Workbench-1.2.0-linux-*.tar.gz` | Optional GUI app: extract and run `./REA Workbench` |
+| Android 7.0+ | `REA-Workbench-1.2.0-android.apk` | Optional GUI shell (min SDK 24 / target SDK 34, versionCode 3); offline WebView, no network permission |
 
-The CLI/MCP package is the text-based tool (v1.2.0 adds provider adapters and runtime inspection). The v1.1.0 desktop and Android packages wrap the same engine in an optional graphical workbench; the GUI is also available from the CLI tarball via `rea ui`.
+The CLI/MCP package is the text-based tool (v1.2.0 adds provider adapters and runtime inspection). The desktop and Android packages wrap the same engine in an optional graphical workbench; the GUI is also available from the CLI tarball via `rea ui`. Every v1.2.0 release asset (CLI tarball, six desktop builds, Android APK, SHA256SUMS) is published together.
 
 ## Optional browser GUI
 
