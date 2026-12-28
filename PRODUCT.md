@@ -24,7 +24,7 @@ The referenced GitHub project (morluto/rea, "Reverse Engineer Anything") is an a
 
 ## Operating Context
 
-Used in a desktop browser tab. The analyst drags a local file onto the workbench or loads a bundled real artifact, runs tools from the command bar or agent suggestions, clicks through evidence to bytes or code, pins findings and unknowns, saves snapshots locally, and exports JSON or Markdown. Works offline once loaded; no server-side processing.
+Primary interface: text-based CLI (`rea analyze`, `rea function`, `rea decompile`, `rea xrefs`, `rea strings`, `rea compare-artifacts`, `rea batch`, `rea mcp` MCP server on stdio). Optional GUI used in a desktop browser tab or packaged as desktop/Android app. The analyst drags a local file onto the workbench or loads a bundled real artifact, runs tools from the command bar or agent suggestions, clicks through evidence to bytes or code, pins findings and unknowns, saves snapshots locally, and exports JSON or Markdown. Works offline once loaded; no server-side processing.
 
 ## Capabilities and Constraints
 
