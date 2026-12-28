@@ -3,3 +3,6 @@ build/
 dist/
 android/release.keystore
 .DS_Store
+
+__pycache__/
+*.pyc
