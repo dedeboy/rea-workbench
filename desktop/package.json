@@ -1,0 +1,10 @@
+{
+  "name": "rea-workbench-desktop",
+  "productName": "REA Workbench",
+  "version": "1.0.0",
+  "description": "REA Workbench — local-first reverse-engineering workbench",
+  "main": "main.js",
+  "author": "dedeboy",
+  "license": "MIT",
+  "private": true
+}

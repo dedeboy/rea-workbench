@@ -1,0 +1,16 @@
+{
+  "name": "rea-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REA Workbench \u2014 a browser-native reverse-engineering workbench with a real client-side tool chain.",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "test": "node tests/engine.test.mjs && node --test artifacts/source/courier-desktop/test/",
+    "build:desktop": "node scripts/build-desktop.mjs",
+    "build:android": "bash scripts/build-android.sh"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1"
+  }
+}

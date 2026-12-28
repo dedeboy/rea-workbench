@@ -1,0 +1,7 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; background: #14161a; color: #e8ecf1; }
+main { max-width: 760px; margin: 0 auto; padding: 24px; }
+#notes { list-style: none; padding: 0; display: grid; gap: 8px; }
+#notes li { border: 1px solid #2b3038; border-radius: 8px; padding: 12px; }
+form { display: grid; gap: 8px; margin-top: 24px; }
+input, textarea, button { font: inherit; padding: 8px 10px; border-radius: 6px; }

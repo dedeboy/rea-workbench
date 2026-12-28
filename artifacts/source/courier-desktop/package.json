@@ -1,0 +1,14 @@
+{
+  "name": "courier-desktop",
+  "version": "1.4.0",
+  "description": "Courier — a small Electron notes client that syncs a local Markdown vault with a team API.",
+  "main": "courier-desktop.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

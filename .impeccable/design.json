@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T10:41:20.869211Z",
+  "title": "Design System: REA Workbench",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Carbon Ink",
+        "canonical": "#12171b",
+        "tonalRamp": [
+          "#0b0f12",
+          "#12171b",
+          "#1b2228",
+          "#2e3a42",
+          "#4b5861",
+          "#7a878f",
+          "#b3bcc0",
+          "#e6e9e7"
+        ]
+      },
+      "vellum": {
+        "role": "neutral",
+        "displayName": "Drawing Vellum",
+        "canonical": "#f2f3ee",
+        "tonalRamp": [
+          "#1a1e1c",
+          "#3a403c",
+          "#626a64",
+          "#8f968f",
+          "#b9bfb7",
+          "#d5d9d1",
+          "#e8eae3",
+          "#fbfbf8"
+        ]
+      },
+      "cobalt": {
+        "role": "primary",
+        "displayName": "Patent Cobalt",
+        "canonical": "#2547c4",
+        "tonalRamp": [
+          "#0f1c52",
+          "#182c7d",
+          "#1b3596",
+          "#2547c4",
+          "#4867dc",
+          "#7f96ea",
+          "#b8c5f5",
+          "#e7ecfd"
+        ]
+      },
+      "vermilion": {
+        "role": "secondary",
+        "displayName": "Vermilion Stamp",
+        "canonical": "#c3402a",
+        "tonalRamp": [
+          "#3e130c",
+          "#6f2116",
+          "#972d1c",
+          "#c3402a",
+          "#e06750",
+          "#ef9a89",
+          "#f7c8be",
+          "#fbe9e5"
+        ]
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Signal Amber",
+        "canonical": "#8a5a12",
+        "tonalRamp": [
+          "#2f1e07",
+          "#52340c",
+          "#6d4812",
+          "#8a5a12",
+          "#bd8a3d",
+          "#d5b47d",
+          "#ead7b3",
+          "#f7eedf"
+        ]
+      },
+      "olive": {
+        "role": "tertiary",
+        "displayName": "Drafting Olive",
+        "canonical": "#4b5a3d",
+        "tonalRamp": [
+          "#1a2016",
+          "#2d3725",
+          "#3d4a32",
+          "#4b5a3d",
+          "#778a66",
+          "#a6b597",
+          "#cfd8c5",
+          "#eef1e9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Verdict Display",
+        "purpose": "Only the verdict headline."
+      },
+      "headline": {
+        "displayName": "Target Headline",
+        "purpose": "Target filename and comparison title."
+      },
+      "title": {
+        "displayName": "Observation Title",
+        "purpose": "Observation titles, group titles, dialog titles."
+      },
+      "body": {
+        "displayName": "Workbench Body",
+        "purpose": "Verdict summaries and explanatory copy, 68ch max."
+      },
+      "label": {
+        "displayName": "Control Label",
+        "purpose": "Buttons, tabs, inputs, chips."
+      },
+      "data": {
+        "displayName": "Byte Data",
+        "purpose": "Hex, disassembly, pseudocode, tables."
+      },
+      "micro": {
+        "displayName": "Reference Micro",
+        "purpose": "Section labels, table headers, numbered references, stamps."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog-lift",
+        "value": "0 10px 22px rgba(8,12,14,.26)",
+        "purpose": "Modal dialogs only."
+      },
+      {
+        "name": "drawer-edge",
+        "value": "-8px 0 18px rgba(8,12,14,.2)",
+        "purpose": "Off-canvas agent/rail drawers below 1180px."
+      },
+      {
+        "name": "toast-lift",
+        "value": "0 6px 14px rgba(8,12,14,.24)",
+        "purpose": "Transient toasts only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "tab-enter",
+        "value": "160ms ease-out",
+        "purpose": "View switch fade and 3px rise."
+      },
+      {
+        "name": "terrain-draw",
+        "value": "1000ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "First byte-terrain outline draw."
+      },
+      {
+        "name": "drawer-slide",
+        "value": "220ms cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Rail and agent drawer transforms."
+      },
+      {
+        "name": "spinner",
+        "value": "700ms linear infinite",
+        "purpose": "Running plan step indicator."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.001ms",
+        "purpose": "All animation and transition under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "breakpoint-agent-drawer",
+        "value": "1180px"
+      },
+      {
+        "name": "breakpoint-rail-drawer",
+        "value": "960px"
+      },
+      {
+        "name": "breakpoint-compact",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single strongest action in a region, such as Ask what stands out.",
+      "html": "<button class=\"ds-btn-primary\">Ask what stands out</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid #12171b;border-radius:2px;background:#12171b;color:#fbfbf8;font-family:Archivo,Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:.01em;cursor:pointer}.ds-btn-primary:hover{background:#2547c4;border-color:#2547c4;color:#fff}.ds-btn-primary:focus-visible{outline:2px solid #2547c4;outline-offset:2px}.ds-btn-primary:active{background:#1b3596;border-color:#1b3596}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Standard workbench action such as Re-run plan or Open disassembly.",
+      "html": "<button class=\"ds-btn-secondary\">Open disassembly</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid #aeb4a8;border-radius:2px;background:#fbfbf8;color:#151b1f;font-family:Archivo,Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;cursor:pointer}.ds-btn-secondary:hover{background:#fff;border-color:#151b1f}.ds-btn-secondary:focus-visible{outline:2px solid #2547c4;outline-offset:2px}.ds-btn-secondary:active{background:#e8eae3}"
+    },
+    {
+      "name": "Reference Numeral",
+      "kind": "custom",
+      "refersTo": "reference-numeral",
+      "description": "Patent-style numbered reference that ties an observation to the byte terrain.",
+      "html": "<button class=\"ds-ref\" aria-label=\"Reference 3: open evidence\">3</button>",
+      "css": ".ds-ref{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border:1px solid #151b1f;border-radius:50%;background:#fbfbf8;color:#151b1f;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;font-weight:600;line-height:1;cursor:pointer}.ds-ref:hover,.ds-ref:focus-visible{background:#12171b;color:#fbfbf8}.ds-ref:focus-visible{outline:2px solid #2547c4;outline-offset:2px}.ds-ref.hi{border-color:#c3402a;color:#972d1c}"
+    },
+    {
+      "name": "Finding Stamp",
+      "kind": "chip",
+      "refersTo": "finding-stamp",
+      "description": "Severity and status stamp; vermilion is reserved for high risk and synthetic labels.",
+      "html": "<span class=\"ds-stamp ds-stamp-high\">HIGH</span><span class=\"ds-stamp ds-stamp-info\">INFO</span>",
+      "css": ".ds-stamp{display:inline-flex;align-items:center;padding:1px 5px;border-radius:2px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;line-height:1.55}.ds-stamp-high{background:#c3402a;color:#fff}.ds-stamp-info{background:#dde4fa;color:#1b3596}.ds-stamp-medium{background:#efdfc0;color:#6d4812}.ds-stamp-low{background:#dfe4d6;color:#4b5a3d}"
+    },
+    {
+      "name": "Observation Row",
+      "kind": "card",
+      "description": "Numbered claim tying a title, detail, severity, and pin action to the evidence.",
+      "html": "<div class=\"ds-obs\"><button class=\"ds-ref hi\">1</button><div class=\"ds-obs-main\"><div class=\"ds-obs-title\">Embedded flag-like token</div><div class=\"ds-obs-detail\">1 flag-shaped string: “REA{demo_evidence_c0de}” at 0x00000aa8.</div><div class=\"ds-obs-meta\"><span class=\"ds-stamp ds-stamp-medium\">MEDIUM</span><span class=\"ds-obs-kind\">STRINGS</span></div></div><button class=\"ds-pin\">Pin</button></div>",
+      "css": ".ds-obs{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:9px;align-items:start;padding:10px 0;border-top:1px solid #c9cdc2;font-family:Archivo,Helvetica,Arial,sans-serif}.ds-obs:first-child{border-top:0}.ds-obs-title{font-size:12.5px;font-weight:600;color:#151b1f;line-height:1.35}.ds-obs-detail{font-size:12px;color:#47535a;line-height:1.45;margin-top:2px}.ds-obs-meta{display:flex;gap:6px;align-items:center;margin-top:5px}.ds-obs-kind{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#566269;border:1px solid #aeb4a8;border-radius:2px;padding:0 4px}.ds-pin{background:transparent;border:1px solid transparent;border-radius:2px;color:#566269;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;padding:3px 5px;cursor:pointer}.ds-pin:hover{border-color:#aeb4a8;color:#151b1f;background:#fbfbf8}.ds-pin:focus-visible{outline:2px solid #2547c4;outline-offset:2px}.ds-pin.pinned{color:#1b3596;background:#dde4fa;border-color:#b7c4ee}"
+    },
+    {
+      "name": "Evidence Chip",
+      "kind": "chip",
+      "description": "Clickable evidence id linking an agent answer to its observation.",
+      "html": "<button class=\"ds-ev\">EV-004</button>",
+      "css": ".ds-ev{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border:1px solid #9eb0e8;border-radius:2px;background:#edf1fd;color:#1b3596;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;cursor:pointer}.ds-ev:hover,.ds-ev:focus-visible{background:#2547c4;border-color:#2547c4;color:#fff}.ds-ev:focus-visible{outline:2px solid #2547c4;outline-offset:2px}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "description": "Filter input for strings, symbols, and command palette searches.",
+      "html": "<input class=\"ds-search\" type=\"search\" placeholder=\"Filter strings…\" aria-label=\"Filter strings\">",
+      "css": ".ds-search{height:32px;width:100%;max-width:380px;padding:0 9px;border:1px solid #aeb4a8;border-radius:2px;background:#fbfbf8;color:#151b1f;font-family:Archivo,Helvetica,Arial,sans-serif;font-size:12.5px;outline:none;box-sizing:border-box}.ds-search::placeholder{color:#5b676d}.ds-search:focus-visible{border-color:#2547c4;box-shadow:0 0 0 1px #2547c4;outline:none}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Patent Drawing",
+    "overview": "The workbench is a patent disclosure for software. A carbon-ink shell and cool drawing vellum hold indexed views of one artifact, and every claim in the verdict is tied by a numbered reference character back to a drawing, a byte range, a string, or a decoded instruction. The world contributes only type, palette, density, and one signature move — numbered reference characters anchored to a hatched byte-terrain figure and cross-referenced in an observation list. Navigation and controls stay standard: rail, tabs, tables, inputs, dialogs, segmented controls.\n\nThe surface refuses the category default of black hacker terminals with neon-green dumps. Evidence is not dumped; it is drawn, numbered, and pinned. The interface stays a working product first: an analyst should know where targets, views, and the agent live before noticing the world.",
+    "keyCharacteristics": [
+      "Carbon ink top bar and rail against a cool vellum workspace, with a paper-toned agent panel.",
+      "Patent cobalt for selection, links, and active navigation; vermilion only for risk, findings, and stamps.",
+      "Hatched terrain plates instead of gradient decoration; numbered circle references instead of status icons.",
+      "Archivo for interface and display voice; JetBrains Mono for bytes, addresses, identifiers, and data.",
+      "1px rules, 2px corners, dense tables, and generous plate margins."
+    ],
+    "rules": [
+      {
+        "name": "The Cobalt-Does-Work Rule.",
+        "body": "Cobalt always marks something actionable or selected: a tab, a link, a byte, a checked step, a chip. It is never decorative.",
+        "section": "colors"
+      },
+      {
+        "name": "The Vermilion-Reserve Rule.",
+        "body": "Vermilion marks risk, analyst-pinned findings, and synthetic sample stamps — nowhere else.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hatch-Not-Gradient Rule.",
+        "body": "Tone and category inside the byte terrain are carried by diagonal hatch patterns and flat fills; gradients are reserved for scroll fades only.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do tie every observation to a numbered reference and a concrete view, offset, function, or line.",
+      "Do keep functional text at or above 11px and body copy at 14px; use mono only for data and labels.",
+      "Do preserve the flat rule-and-plate hierarchy; separate regions with 1px ink or rule lines, not shadows.",
+      "Do mark synthetic samples with the vermilion SYNTHETIC SAMPLE badge and stamp.",
+      "Do state limits: heuristic pseudocode, static-only analysis, capped scans, and unobserved runtime behavior.",
+      "Do use cobalt for the primary interaction and vermilion only for findings/risk/stamps."
+    ],
+    "donts": [
+      "Don't introduce neon green, terminal-black themes, glow effects, or gradient text.",
+      "Don't use rounded pill buttons, large card grids, nested cards, or side-stripe callout borders.",
+      "Don't use vermilion for ordinary buttons, links, or decoration.",
+      "Don't hide the working UI behind decorative world motifs; the patent world lives in type, palette, density, and the numbered terrain move only.",
+      "Don't show invented benchmarks, customer claims, or unlabelled sample data."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "481915cb6900e499a97105d0bac300de92053925ddd9c73172ea222d3d9295bd"
+  }
+}
